@@ -27,6 +27,10 @@ class NumToLetter
 			raise 'Parameter Error: cadena vacía.'
 		end
 
+        if cifra.match?(/[-\u2212]/)
+            raise ArgumentError, 'No se admiten cifras negativas.'
+        end
+
 		#Separamos la cifra por puntos para obtener los enteros y los centavos:
 	   	enteros_y_centavos= cifra.split(".")
 
@@ -372,16 +376,16 @@ end #End Class
 
 #Main para tests manuales:
 if __FILE__ == $0
+    converter = NumToLetter.new
+    loop do
+        print 'c: '
+        input = STDIN.gets
+        break if input.nil? || input.strip == 'x'
 
-	print 'c: '
-	cifra = gets
-
-	while cifra != "x"
-		num = NumToLetter.new{}
-		st = num.DigitToLetterPesos(cifra, "PESO", "PESOS")
-  		print "l: " + st.to_s + "\n"
-  		print 'c: '
-		cifra = gets
-	end
-
+        begin
+            puts "l: #{converter.DigitToLetterPesos(input, 'PESO', 'PESOS')}"
+        rescue ArgumentError => error
+            warn error.message
+        end
+    end
 end
