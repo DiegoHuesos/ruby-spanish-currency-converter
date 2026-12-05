@@ -17,11 +17,9 @@ ruby -c .\number_to_letter.rb
 ruby .\number_to_letter.rb
 ~~~
 
-The syntax check should print `Syntax OK`. At the `c:` prompt, enter `12.50` to get `DOCE PESOS CON CINCUENTA CENTAVOS`. The screenshot also shows that `500,000` and `500000` give the same result. Enter `x` to exit.
+The syntax check should print `Syntax OK`. At the `c:` prompt, enter `12.50` to get `DOCE PESOS CON CINCUENTA CENTAVOS`. Both `500,000` and `500000` give the same result. Enter `x` to exit.
 
-![PowerShell session showing a Ruby syntax check, three currency conversions, and a clean exit](docs/screenshots/powershell-example.png)
-
-The terminal capture shows the original script filename.
+![PowerShell session showing the Ruby version, syntax check, and example conversions for 12.50, 500,000, and zero](docs/screenshots/powershell-converter-example.png)
 
 ## Call it from Ruby
 
