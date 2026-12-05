@@ -13,11 +13,7 @@ class NumToLetter
 		# -> Tipo de cambio/moneda en singular (ej. "PESO" ó "DÓLAR")
 		# -> Tipo de cambio/moneda en plural (ej. "PESOS" ó "DÓLARES")
 
-	def DigitToLetterPesos(cifra, monedaSingular, monedaPlural, decimal_places: 2,
-                           fraction_singular: nil, fraction_plural: nil, feminine_fraction: false)
-        unless (0..3).include?(decimal_places) && decimal_places.is_a?(Integer)
-            raise ArgumentError, 'decimal_places debe ser un entero entre 0 y 3.'
-        end
+	def DigitToLetterPesos(cifra, monedaSingular, monedaPlural)
 
 	   	#####VALIDACIONES#####
 	   	
@@ -46,12 +42,12 @@ class NumToLetter
         end
 
         enteros, fraccion = importe.split('.', 2)
-        if fraccion && fraccion.length > decimal_places
-            raise ArgumentError, "La cifra admite hasta #{decimal_places} decimales."
+        if fraccion && fraccion.length > 2
+            raise ArgumentError, "La cifra admite hasta dos decimales."
         end
 
         cifra = enteros.delete(',')
-        valor_fraccion = fraccion ? fraccion.ljust(decimal_places, '0').to_i : 0
+        valor_fraccion = fraccion ? fraccion.ljust(2, '0').to_i : 0
 
 		#4.-Quitar ceros anteriores y letras a primer dígito:
 		cifra = cifra.to_i.to_s 		
@@ -149,17 +145,8 @@ class NumToLetter
         resultado = "#{str.rstrip} #{moneda}"
         return resultado if valor_fraccion.zero?
 
-        unidades = {
-            1 => ['DÉCIMO', 'DÉCIMOS'],
-            2 => ['CENTAVO', 'CENTAVOS'],
-            3 => ['MILÉSIMO', 'MILÉSIMOS']
-        }
-        singular, plural = unidades.fetch(decimal_places)
-        unidad = valor_fraccion == 1 ? (fraction_singular || singular) : (fraction_plural || plural)
+        unidad = valor_fraccion == 1 ? 'CENTAVO' : 'CENTAVOS'
         letras = ThreeDigitsToLetter(valor_fraccion.to_s.reverse)
-        if feminine_fraction
-            letras = letras.sub(/IENTOS\b/, 'IENTAS').sub(/(?:UNO|UN)\z/, 'UNA')
-        end
 
         "#{resultado} CON #{letras} #{unidad}"
 
