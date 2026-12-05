@@ -1,6 +1,6 @@
 # Spanish Currency Converter
 
-Developed for Kikoya in 2020 to automate writing monetary amounts in Spanish for PDF credit contracts. The converter spells out amounts in uppercase Spanish, including accents in words such as MILLÓN and VEINTIDÓS, and adds the currency and centavos.
+Developed in 2020 for Kikoya, a fintech company, to automate writing monetary amounts in Spanish for its PDF credit contracts. The converter spells out amounts in uppercase Spanish, including accents in words such as MILLÓN and VEINTIDÓS, and adds the currency and centavos.
 
 ## Requirements
 
