@@ -1,5 +1,5 @@
 require 'minitest/autorun'
-require_relative '../NumberToLetter'
+require_relative 'NumberToLetter'
 
 class NumberToLetterTest < Minitest::Test
   def setup
@@ -43,6 +43,39 @@ class NumberToLetterTest < Minitest::Test
     assert_match(/más de un punto/, error.message)
   end
 
+  def test_rejects_malformed_amounts
+    ['abc', '   ', '12abc', '50,00', '1..', '1.', '.'].each do |input|
+      assert_raises(ArgumentError, input.inspect) { pesos(input) }
+    end
+  end
+
+  def test_rejects_more_than_two_decimal_places
+    assert_raises(ArgumentError) { pesos('12.345') }
+  end
+
+  def test_ignores_surrounding_whitespace
+    assert_equal 'DOCE PESOS CON CINCUENTA CENTAVOS', pesos("  12.50\n")
+  end
+
+  def test_custom_fractional_precision_and_units
+    assert_equal 'DOCE PESOS CON TRESCIENTAS CUARENTA Y CINCO MILÉSIMAS',
+                 @converter.DigitToLetterPesos('12.345', 'PESO', 'PESOS',
+                   decimal_places: 3, fraction_singular: 'MILÉSIMA',
+                   fraction_plural: 'MILÉSIMAS', feminine_fraction: true)
+    assert_equal 'UN PESO CON UN MILÉSIMO', pesos('1.001', decimal_places: 3)
+    assert_equal 'UN PESO CON CIEN MILÉSIMOS', pesos('1.1', decimal_places: 3)
+    assert_equal 'UN PESO CON CINCO DÉCIMOS', pesos('1.5', decimal_places: 1)
+    assert_equal 'UN PESO', pesos('1.000', decimal_places: 3)
+  end
+
+  def test_rejects_amounts_outside_the_configured_precision
+    assert_equal 'DOCE PESOS', pesos('12', decimal_places: 0)
+    assert_raises(ArgumentError) { pesos('12.0', decimal_places: 0) }
+    assert_raises(ArgumentError) { pesos('12.50', decimal_places: 1) }
+    assert_raises(ArgumentError) { pesos('12.3456', decimal_places: 3) }
+    assert_raises(ArgumentError) { pesos('12', decimal_places: 4) }
+  end
+
   def test_rejects_negative_amounts
     ['-12.50', ' -0.01', "\u221212.50"].each do |input|
       assert_raises(ArgumentError) { pesos(input) }
@@ -67,7 +100,7 @@ class NumberToLetterTest < Minitest::Test
 
   private
 
-  def pesos(amount)
-    @converter.DigitToLetterPesos(amount, 'PESO', 'PESOS')
+  def pesos(amount, **options)
+    @converter.DigitToLetterPesos(amount, 'PESO', 'PESOS', **options)
   end
 end

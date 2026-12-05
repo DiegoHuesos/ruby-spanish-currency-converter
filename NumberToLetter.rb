@@ -13,7 +13,11 @@ class NumToLetter
 		# -> Tipo de cambio/moneda en singular (ej. "PESO" ó "DÓLAR")
 		# -> Tipo de cambio/moneda en plural (ej. "PESOS" ó "DÓLARES")
 
-	def DigitToLetterPesos(cifra, monedaSingular, monedaPlural)
+	def DigitToLetterPesos(cifra, monedaSingular, monedaPlural, decimal_places: 2,
+                           fraction_singular: nil, fraction_plural: nil, feminine_fraction: false)
+        unless (0..3).include?(decimal_places) && decimal_places.is_a?(Integer)
+            raise ArgumentError, 'decimal_places debe ser un entero entre 0 y 3.'
+        end
 
 	   	#####VALIDACIONES#####
 	   	
@@ -31,29 +35,23 @@ class NumToLetter
             raise ArgumentError, 'No se admiten cifras negativas.'
         end
 
-		#Separamos la cifra por puntos para obtener los enteros y los centavos:
-	   	enteros_y_centavos= cifra.split(".")
+        importe = cifra.strip
+        if importe.split('.').length > 2
+            raise 'Parameter Error: existe más de un punto en la cifra'
+        end
 
-	   	#3.-Verificamos que sólo exita un punto de separación y no más:
-	   	if enteros_y_centavos.length > 2
-	   		raise 'Parameter Error: existe más de un punto en la cifra'
-	   	end
+        formato = /\A(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]+)?|\.[0-9]+)\z/
+        unless importe.match?(formato)
+            raise ArgumentError, 'Escribe una cifra válida.'
+        end
 
-	   	#Asignamos a la variable "cifra" los valores enteros y a la variable "centavos" los centavos,
-	   	#también quitamos letras, comas y comillas ('´^`,"), todo los que no sea número:
-	   	cifra = enteros_y_centavos[0].split(//).map {|x| x[/\d+/]}.compact.join("").to_s
-	   	centavos = enteros_y_centavos[1]
-	   	#Verificamos que haya centavos:
-	   	if not centavos.nil? 
-	   		centavos = centavos.split(//).map {|x| x[/\d+/]}.compact.join("").to_s
-	   	end
+        enteros, fraccion = importe.split('.', 2)
+        if fraccion && fraccion.length > decimal_places
+            raise ArgumentError, "La cifra admite hasta #{decimal_places} decimales."
+        end
 
-	   	#En caso de tener un sólo caractér en centavos, le añadimos un cero para que 
-	   	#se cuente como decenas en el método auxiliar, i.e., ".1" --> ".10"
-	   	#Así, cuando se voltee ("01"), se pueda contar como "DIEZ CENTAVOS": 
-	   	if not centavos.nil? and centavos.length == 1 
-	   		centavos = centavos + "0"
-	   	end
+        cifra = enteros.delete(',')
+        valor_fraccion = fraccion ? fraccion.ljust(decimal_places, '0').to_i : 0
 
 		#4.-Quitar ceros anteriores y letras a primer dígito:
 		cifra = cifra.to_i.to_s 		
@@ -148,53 +146,22 @@ class NumToLetter
 			end
 		end
 
-		if centavos.nil? 
-			cents = ""
-		elsif centavos[0].to_s.to_i == 0 and (centavos[1].to_s.to_i == 0 or centavos[1].nil?)
-			cents = ""
-		#Con esto nos aseguramos que sea 01 centavos y con esto coloquemos "CENTAVO" específicamente:
-		elsif centavos[0].to_s.to_i == 0 and centavos[1].to_s.to_i == 1
-			cents = " CENTAVO"
-		#De cuaqluier otra forma será centavos:
-		else
-			cents = " CENTAVOS"
-		end
+        resultado = "#{str.rstrip} #{moneda}"
+        return resultado if valor_fraccion.zero?
 
-		#Concatena la cifra en letra con la moneda en singular o plural según corresponda
-		#y asegura que sólo haya un espacio de separación.
-		#Además, pregunta si hay centavos y los agrega en caso de afirmativo:
-		
-		#Si ya tiene espacio:
-		if str[-1] == " "		
-			#Si no tiene centavos:	
-			if centavos.nil?	
-				str = str + moneda
-			#Si sus centavos son ceros ej. 3.0 ó 45.00:	
-			elsif centavos[0].to_s.to_i == 0 and (centavos[1].to_s.to_i == 0 or centavos[1].nil?)
-				str = str + " " + moneda
-			#Si sí tiene centavos:
-			else 					
-				#Gracias a que pedimos el substring de dos espacios, se obliga a que haya decenas y undidades,
-				#de tal forma que 8.1 sea "OCHO PESOS CON DIEZ CENTAVOS" y no "UN CENTAVO":
-				str = str + moneda + " CON " + self.ThreeDigitsToLetter(centavos[0..1].to_s.reverse) + cents
-			end
-		#Si aún no tiene espacio:
-		else 			
-			#Si no tiene centavos:				
-			if centavos.nil? 				
-				str = str + " " + moneda
-			#Si sus centavos son ceros ej. 3.0 ó 45.00:	
-			elsif centavos[0].to_s.to_i == 0 and (centavos[1].to_s.to_i == 0 or centavos[1].nil?)
-				str = str + " " + moneda
-			#Si sí tiene centavos:
-			else 						
-				str = str + " " + moneda + " CON " + self.ThreeDigitsToLetter(centavos[0..1].to_s.reverse) + cents
-			end	
-		end
-		#Nota: centavos[0..1] nos devuelve un string de 
+        unidades = {
+            1 => ['DÉCIMO', 'DÉCIMOS'],
+            2 => ['CENTAVO', 'CENTAVOS'],
+            3 => ['MILÉSIMO', 'MILÉSIMOS']
+        }
+        singular, plural = unidades.fetch(decimal_places)
+        unidad = valor_fraccion == 1 ? (fraction_singular || singular) : (fraction_plural || plural)
+        letras = ThreeDigitsToLetter(valor_fraccion.to_s.reverse)
+        if feminine_fraction
+            letras = letras.sub(/IENTOS\b/, 'IENTAS').sub(/(?:UNO|UN)\z/, 'UNA')
+        end
 
-		#Regresa la cadena (String) con el resultado final:
-		return str
+        "#{resultado} CON #{letras} #{unidad}"
 
 	end #End método principal: DigitToLetterPesos
 		
@@ -384,7 +351,7 @@ if __FILE__ == $0
 
         begin
             puts "l: #{converter.DigitToLetterPesos(input, 'PESO', 'PESOS')}"
-        rescue ArgumentError => error
+        rescue ArgumentError, RuntimeError => error
             warn error.message
         end
     end
