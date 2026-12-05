@@ -33,4 +33,14 @@ puts converter.DigitToLetterPesos('1', 'DÓLAR', 'DÓLARES')
 
 Pass the amount as a string with a period before the cents, followed by the singular and plural currency names. Negative amounts are rejected.
 
+## Run the tests
+
+From the repository root, run:
+
+~~~powershell
+ruby .\test\number_to_letter_test.rb
+~~~
+
+The tests use Minitest. If your Ruby installation does not include it, run `gem install minitest`.
+
 [MIT license](LICENSE)
